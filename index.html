@@ -272,15 +272,15 @@ h2{font-size:27px;margin-bottom:8px}
   <div id="pinError" class="pin-error"></div>  
  </div>  
 </div>  
-<!-- JARVIS -->  
-<button id="jarvis-launcher" onclick="toggleJarvis()" aria-label="Abrir JARVIS">J</button>  
+<!-- SEXTA-FEIRA AI -->  
+<button id="jarvis-launcher" onclick="toggleJarvis()" aria-label="Abrir Sexta-Feira">SF</button>  
 <section id="jarvis-window" class="hidden">  
  <div class="jarvis-header">  
   <div class="jarvis-brand">  
-   <div class="jarvis-orb">J</div>  
+   <div class="jarvis-orb">SF</div>  
    <div>  
-    <div class="jarvis-title">J.A.R.V.I.S.</div>  
-    <div class="jarvis-status">ASSISTENTE SAGA • LOCAL</div>  
+    <div class="jarvis-title">SEXTA-FEIRA</div>  
+    <div class="jarvis-status" id="jarvis-status">INTELIGÊNCIA SAGA • NUVEM</div>  
    </div>  
   </div>  
   <div class="jarvis-header-actions">  
@@ -296,11 +296,11 @@ h2{font-size:27px;margin-bottom:8px}
  </div>  
  <div class="jarvis-input-area">  
   <div class="jarvis-input-row">  
-   <button id="jarvis-mic" onclick="toggleJarvisListening()" title="Falar com JARVIS">🎙</button>  
-   <input id="jarvis-input" placeholder="Fale com o JARVIS..." autocomplete="off">  
+   <button id="jarvis-mic" onclick="toggleJarvisListening()" title="Falar com a Sexta-Feira">🎙</button>  
+   <input id="jarvis-input" placeholder="Converse com a Sexta-Feira..." autocomplete="off">  
    <button id="jarvis-send" onclick="sendJarvisMessage()">➤</button>  
   </div>  
-  <div class="jarvis-disclaimer">Modo local • Seus dados ficam neste dispositivo</div>  
+  <div class="jarvis-disclaimer">IA na nuvem • Histórico de conversa sincronizado</div>  
  </div>  
 </section>  
 <script>  
@@ -615,14 +615,14 @@ let jarvisStarted=false;
 let jarvisContext={lastIntent:null,lastTopic:null,lastWorkout:null,lastMeal:null};  
 let jarvisTurnCount=0;  
 const jarvisPersonality={  
- name:"J.A.R.V.I.S.",  
- greeting:"Olá, senhor. J.A.R.V.I.S. à sua disposição.",  
- address:"senhor"  
+ name:"SEXTA-FEIRA",  
+ greeting:"Oi! Sexta-Feira conectada. O que vamos resolver hoje?",  
+ address:""  
 };  
 /* Ponto de extensão: um provedor local futuro poderá ser conectado aqui.  
    O núcleo atual permanece totalmente funcional sem esse provedor. */  
 const jarvisEngine={  
- mode:"local-rules",  
+ mode:"cloud-ai-with-local-actions",  
  respond(message){return jarvisLocalResponse(message)}  
 };  
 function toggleJarvis(){  
@@ -631,7 +631,7 @@ function toggleJarvis(){
  if(!win.classList.contains("hidden")){  
   if(!jarvisStarted){  
    jarvisStarted=true;  
-   jarvisReply(jarvisPersonality.greeting+"\n\nComo posso ajudá-lo hoje, senhor?");  
+   jarvisReply(jarvisPersonality.greeting);  
   }  
   setTimeout(()=>document.getElementById("jarvis-input").focus(),100);  
  }  
@@ -647,6 +647,7 @@ function jarvisMessage(text,type){
  bubble.textContent=text;  
  area.append(bubble);  
  area.scrollTop=area.scrollHeight;  
+ return bubble;  
 }  
 function normalizeText(text){  
  return String(text||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().trim();  
@@ -775,11 +776,108 @@ function jarvisLocalResponse(raw){
 /* COMPATIBILIDADE: mantém o nome antigo utilizado pelo restante do SAGA. */  
 function jarvisExecute(raw){return jarvisEngine.respond(raw)}  
 /* ENVIAR MENSAGEM */  
-function sendJarvisMessage(){  
- const input=document.getElementById("jarvis-input");  
- const message=input.value.trim();if(!message)return;  
- jarvisMessage(message,"user");input.value="";  
- const response=jarvisExecute(message);setTimeout(()=>jarvisReply(response),180);  
+const SAGA_SEXTA_AI_ENDPOINT="https://saga-sexta-ai.saga-system.workers.dev/api/chat";
+const SAGA_SEXTA_SESSION_KEY="saga_sexta_ai_session_v1";
+
+function getSextaSessionId(){
+ let id=localStorage.getItem(SAGA_SEXTA_SESSION_KEY);
+ if(!id){
+  const random=window.crypto&&crypto.randomUUID?crypto.randomUUID():("sf_"+Date.now()+"_"+Math.random().toString(36).slice(2));
+  id=String(random).replace(/[^a-zA-Z0-9_-]/g,"_");
+  localStorage.setItem(SAGA_SEXTA_SESSION_KEY,id);
+ }
+ return id;
+}
+
+function buildSextaAppContext(){
+ const workouts=Array.isArray(data)?data.map(workout=>({
+  name:workout.name,
+  exercises:Array.isArray(workout.exercises)?workout.exercises.map(exercise=>({
+   name:exercise.name,
+   sets:exercise.series||"",
+   reps:exercise.reps||"",
+   weight:exercise.weight||""
+  })): []
+ })):[];
+
+ let nutrition={};
+ let progress={};
+ try{nutrition=JSON.parse(localStorage.getItem("saga_nutrition_addon_v1")||"{}");}catch(_){}
+ try{progress=JSON.parse(localStorage.getItem("saga_workout_progress_v2")||"{}");}catch(_){}
+
+ const context={
+  app:"SAGA FIT / WORKOUT SYSTEM",
+  profile:nutrition.profile||{},
+  recentWeights:Array.isArray(nutrition.weights)?nutrition.weights.slice(-6):[],
+  workoutProgress:Array.isArray(progress.weights)?progress.weights.slice(-6):[],
+  workoutPlans:workouts,
+  foodToday:typeof jarvisFoodSummary==="function"?jarvisFoodSummary():"",
+  note:"Use estes dados como contexto real do aplicativo. Se um campo estiver vazio, não invente."
+ };
+ return JSON.stringify(context).slice(0,6800);
+}
+
+function isSextaLocalAction(message){
+ const patterns=[
+  /^(?:renomeie|renomear|mude|altere)\s+(?:a\s+)?ficha\s+.+?\s+para\s+.+$/i,
+  /^(?:adicione|adicionar|inclua|incluir)\s+.+?\s+(?:na|no|em)\s+ficha\s+[a-z0-9 _-]+[.!?]*$/i,
+  /^(?:renomeie|renomear|mude|altere)\s+(?:o\s+)?exerc[ií]cio\s+.+?\s+para\s+.+?\s+(?:na|no)\s+ficha\s+[a-z0-9 _-]+[.!?]*$/i,
+  /^(?:adicione|adicionar|registre|registrar)\s+.+?\s+(?:no|na)\s+(?:café da manhã|cafe da manha|almoço|almoco|café da tarde|cafe da tarde|jantar|ceia)[.!?]*$/i
+ ];
+ return patterns.some(pattern=>pattern.test(String(message||"").trim()));
+}
+
+async function sendJarvisMessage(){
+ const input=document.getElementById("jarvis-input");
+ const message=input.value.trim();
+ if(!message)return;
+ jarvisMessage(message,"user");
+ input.value="";
+ input.disabled=true;
+ const sendButton=document.getElementById("jarvis-send");
+ if(sendButton)sendButton.disabled=true;
+
+ // Mantém as ações que já funcionavam no SAGA; conversas e perguntas vão para a IA real.
+ if(isSextaLocalAction(message)){
+  try{
+   const response=jarvisExecute(message);
+   setTimeout(()=>jarvisReply(response),120);
+  }catch(error){
+   jarvisReply("Não consegui executar essa ação no aplicativo. "+String(error.message||error));
+  }finally{
+   input.disabled=false;
+   if(sendButton)sendButton.disabled=false;
+   input.focus();
+  }
+  return;
+ }
+
+ const pending=jarvisMessage("Pensando…","bot");
+ const status=document.getElementById("jarvis-status");
+ if(status)status.textContent="SEXTA-FEIRA • PROCESSANDO";
+ try{
+  const response=await fetch(SAGA_SEXTA_AI_ENDPOINT,{
+   method:"POST",
+   headers:{"Content-Type":"application/json"},
+   body:JSON.stringify({
+    sessionId:getSextaSessionId(),
+    message,
+    context:buildSextaAppContext()
+   })
+  });
+  const payload=await response.json();
+  if(!response.ok)throw new Error(payload.error||"Não foi possível obter uma resposta.");
+  pending.remove();
+  jarvisReply(payload.reply);
+  if(status)status.textContent="INTELIGÊNCIA SAGA • ONLINE";
+ }catch(error){
+  pending.textContent="Não consegui conectar à inteligência da Sexta-Feira. Verifique sua internet e tente novamente.\\n\\n"+String(error.message||error);
+  if(status)status.textContent="SEXTA-FEIRA • CONEXÃO INDISPONÍVEL";
+ }finally{
+  input.disabled=false;
+  if(sendButton)sendButton.disabled=false;
+  input.focus();
+ }
 }  
 document.getElementById("jarvis-input").addEventListener("keydown",e=>{if(e.key==="Enter")sendJarvisMessage()});  
 /* ==========================================  
