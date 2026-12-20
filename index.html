@@ -192,37 +192,44 @@ h2{font-size:27px;margin-bottom:8px}
 </header>  
 <section id="trainingPage">  
  <div id="home">  
-  <div class="calendar-section">  
-   <div class="label">FREQUÊNCIA DE TREINO</div>  
-   <div class="calendar">  
-    <div class="calendar-top">  
-     <div class="calendar-title" id="calendarTitle">SEMANA</div>  
-     <div class="calendar-nav">  
-      <button class="nav-btn" onclick="changeWeek(-1)">‹</button>  
-      <button class="nav-btn" onclick="changeWeek(1)">›</button>  
-     </div>  
-    </div>  
-    <div class="week" id="week"></div>  
-    <div class="calendar-footer">  
-     <div class="calendar-info" id="weekInfo">SEUS TREINOS</div>  
-     <div class="legend"><div class="legend-dot"></div>DIA TREINADO</div>  
-    </div>  
-   </div>  
-  </div>  
-  <div class="timer-section">  
-   <div class="label">TEMPORIZADOR</div>  
-   <div class="timer">  
-    <div class="timer-label">TEMPO DE TREINO</div>  
-    <div class="timer-display" id="timerDisplay">00:00:00</div>  
-    <div class="timer-actions">  
-     <button class="timer-btn timer-start" onclick="startTimer()">INICIAR</button>  
-     <button class="timer-btn timer-pause" onclick="pauseTimer()">PAUSAR</button>  
-     <button class="timer-btn timer-reset" onclick="resetTimer()">ZERAR</button>  
-    </div>  
-   </div>  
-  </div>  
-  <div class="label">MINHAS FICHAS</div>  
-  <div class="grid" id="grid"></div>  
+  <div class="home-intro">
+   <div class="home-kicker">SAGA FIT / TREINAMENTO</div>
+   <h1>Suas fichas</h1>
+   <p>Seu treino organizado em um só lugar.</p>
+  </div>
+  <div class="grid" id="grid"></div>
+  <details class="routine-tools">
+   <summary><span>ACOMPANHAR ROTINA</span><span class="routine-tools-hint">Frequência e cronômetro</span></summary>
+   <div class="calendar-section">
+    <div class="label">FREQUÊNCIA DE TREINO</div>
+    <div class="calendar">
+     <div class="calendar-top">
+      <div class="calendar-title" id="calendarTitle">SEMANA</div>
+      <div class="calendar-nav">
+       <button class="nav-btn" onclick="changeWeek(-1)">‹</button>
+       <button class="nav-btn" onclick="changeWeek(1)">›</button>
+      </div>
+     </div>
+     <div class="week" id="week"></div>
+     <div class="calendar-footer">
+      <div class="calendar-info" id="weekInfo">SEUS TREINOS</div>
+      <div class="legend"><div class="legend-dot"></div>DIA TREINADO</div>
+     </div>
+    </div>
+   </div>
+   <div class="timer-section">
+    <div class="label">TEMPORIZADOR</div>
+    <div class="timer">
+     <div class="timer-label">TEMPO DE TREINO</div>
+     <div class="timer-display" id="timerDisplay">00:00:00</div>
+     <div class="timer-actions">
+      <button class="timer-btn timer-start" onclick="startTimer()">INICIAR</button>
+      <button class="timer-btn timer-pause" onclick="pauseTimer()">PAUSAR</button>
+      <button class="timer-btn timer-reset" onclick="resetTimer()">ZERAR</button>
+     </div>
+    </div>
+   </div>
+  </details>  
  </div>  
  <section id="detail" class="hidden">  
   <button class="back" onclick="goBack()">← VOLTAR</button>  
@@ -291,7 +298,9 @@ h2{font-size:27px;margin-bottom:8px}
  <div class="jarvis-suggestions">  
   <button onclick="jarvisQuick('Mostre minhas fichas')">Minhas fichas</button>  
   <button onclick="jarvisQuick('Resuma meu treino')">Resumo</button>  
-  <button onclick="jarvisQuick('Quero conversar sobre algo pessoal.')">Quero conversar</button>
+  <button onclick="jarvisQuick('Me ajude com musculação e hipertrofia.')">Musculação</button>
+  <button onclick="jarvisQuick('Me ajude com nutrição e alimentação.')">Nutrição</button>
+  <button onclick="jarvisQuick('Quero conversar sobre algo pessoal.')">Conversa pessoal</button>
  </div>  
  <div class="jarvis-input-area">  
   <div class="jarvis-input-row">  
@@ -3299,6 +3308,17 @@ button,input{font-family:inherit}button:focus-visible,input:focus-visible{outlin
 @media(max-width:390px){.grid{grid-template-columns:1fr}.last{grid-column:auto}.timer-btn{padding:10px 13px}.day-number{width:29px;height:29px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;scroll-behavior:auto!important;transition-duration:.01ms!important}}
 </style>
+<style id="saga-clean-home">
+.home-intro{margin:4px 0 22px}.home-kicker{font-size:9px;letter-spacing:2px;color:#9aa5a0;margin-bottom:9px}.home-intro h1{font-size:clamp(26px,4vw,34px);letter-spacing:-1px;margin:0 0 6px}.home-intro p{font-size:12px;color:#929b9b;letter-spacing:.1px}
+.routine-tools{margin-top:24px;border:1px solid var(--saga-border,#293031);border-radius:14px;background:#101515;overflow:hidden}
+.routine-tools>summary{display:flex;align-items:center;justify-content:space-between;gap:12px;list-style:none;cursor:pointer;padding:16px 18px;font-size:10px;letter-spacing:1.5px;color:#dce5df}
+.routine-tools>summary::-webkit-details-marker{display:none}.routine-tools>summary:after{content:"+";font-size:18px;color:var(--saga-accent,#b7ed72);margin-left:auto}
+.routine-tools[open]>summary:after{content:"−"}.routine-tools-hint{font-size:10px;letter-spacing:0;color:#89958f;margin-left:auto}
+.routine-tools .calendar-section,.routine-tools .timer-section{margin:0;padding:0 16px 16px}
+.routine-tools .calendar-section{padding-top:4px}.routine-tools .timer-section{padding-bottom:18px}
+.jarvis-suggestions{gap:7px}.jarvis-suggestions button{white-space:nowrap}
+@media(max-width:600px){.home-intro{margin-top:2px}.routine-tools>summary{padding:14px}.routine-tools-hint{font-size:9px}.routine-tools .calendar-section,.routine-tools .timer-section{padding-left:10px;padding-right:10px}}
+</style>
 </body>.  
  Não substitui os recursos originais da SAGA.  
 ========================================================= -->  
@@ -5894,6 +5914,17 @@ button,input{font-family:inherit}button:focus-visible,input:focus-visible{outlin
 @media(max-width:700px){body{padding:20px 14px 45px}header{margin-bottom:26px;padding-bottom:18px}.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.box{padding:15px;min-height:145px}.last{grid-column:1/-1}.calendar{padding:15px}.day-number{width:32px;height:32px}#jarvis-window{right:10px!important;bottom:88px!important;width:calc(100vw - 20px)!important;height:min(690px,calc(100dvh - 108px))!important;border-radius:18px!important}.jarvis-message{font-size:12px}.timer{padding:21px}}
 @media(max-width:390px){.grid{grid-template-columns:1fr}.last{grid-column:auto}.timer-btn{padding:10px 13px}.day-number{width:29px;height:29px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;scroll-behavior:auto!important;transition-duration:.01ms!important}}
+</style>
+<style id="saga-clean-home">
+.home-intro{margin:4px 0 22px}.home-kicker{font-size:9px;letter-spacing:2px;color:#9aa5a0;margin-bottom:9px}.home-intro h1{font-size:clamp(26px,4vw,34px);letter-spacing:-1px;margin:0 0 6px}.home-intro p{font-size:12px;color:#929b9b;letter-spacing:.1px}
+.routine-tools{margin-top:24px;border:1px solid var(--saga-border,#293031);border-radius:14px;background:#101515;overflow:hidden}
+.routine-tools>summary{display:flex;align-items:center;justify-content:space-between;gap:12px;list-style:none;cursor:pointer;padding:16px 18px;font-size:10px;letter-spacing:1.5px;color:#dce5df}
+.routine-tools>summary::-webkit-details-marker{display:none}.routine-tools>summary:after{content:"+";font-size:18px;color:var(--saga-accent,#b7ed72);margin-left:auto}
+.routine-tools[open]>summary:after{content:"−"}.routine-tools-hint{font-size:10px;letter-spacing:0;color:#89958f;margin-left:auto}
+.routine-tools .calendar-section,.routine-tools .timer-section{margin:0;padding:0 16px 16px}
+.routine-tools .calendar-section{padding-top:4px}.routine-tools .timer-section{padding-bottom:18px}
+.jarvis-suggestions{gap:7px}.jarvis-suggestions button{white-space:nowrap}
+@media(max-width:600px){.home-intro{margin-top:2px}.routine-tools>summary{padding:14px}.routine-tools-hint{font-size:9px}.routine-tools .calendar-section,.routine-tools .timer-section{padding-left:10px;padding-right:10px}}
 </style>
 </body>
 </html>
