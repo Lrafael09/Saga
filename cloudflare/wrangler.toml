@@ -1,0 +1,12 @@
+name = "saga-sexta-ai"
+main = "worker.js"
+compatibility_date = "2026-12-20"
+workers_dev = true
+
+[ai]
+binding = "AI"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "saga-sexta-ai-memory"
+database_id = "31a8d167-0058-49b7-a30f-612764afc927"
