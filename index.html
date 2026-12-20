@@ -808,21 +808,62 @@ function buildSextaAppContext(){
   })): []
  })):[];
 
- let nutrition={};
- let progress={};
+ let nutrition={},progress={},trainingProfile={},sessions=[];
  try{nutrition=JSON.parse(localStorage.getItem("saga_nutrition_addon_v1")||"{}");}catch(_){}
  try{progress=JSON.parse(localStorage.getItem("saga_workout_progress_v2")||"{}");}catch(_){}
+ try{trainingProfile=window.SAGA_WORKOUT_INTELLIGENCE?.getProfile?.()||{};}catch(_){}
+ try{sessions=window.SAGA_WORKOUT_INTELLIGENCE?.getSessions?.()||[];}catch(_){}
+
+ const recentSessions=Array.isArray(sessions)?sessions.slice(-6).map(session=>({
+  date:session.date||"",
+  plan:session.planName||"",
+  exercises:Array.isArray(session.exercises)?session.exercises.map(exercise=>({
+   name:exercise.name||"",
+   sets:exercise.sets??"",
+   reps:exercise.reps??"",
+   weight:exercise.weight??null,
+   rir:exercise.rir??null
+  })): []
+ })):[];
+
+ const foodLogs=Object.entries(foodData||{})
+  .sort(([a],[b])=>a.localeCompare(b))
+  .slice(-3)
+  .map(([date,day])=>({
+   date,
+   meals:mealNames.map((name,i)=>({
+    name,
+    items:(Array.isArray(day?.[i])?day[i]:[]).slice(0,8).map(food=>({
+     name:food.name||"",
+     quantity:food.quantity||"",
+     calories:Number(food.calories)||0,
+     protein:Number(food.protein)||0,
+     carbs:Number(food.carbs)||0,
+     fat:Number(food.fat)||0
+    }))
+   })).filter(meal=>meal.items.length)
+  }));
 
  const context={
   app:"SAGA FIT / WORKOUT SYSTEM",
-  profile:nutrition.profile||{},
-  recentWeights:Array.isArray(nutrition.weights)?nutrition.weights.slice(-6):[],
-  workoutProgress:Array.isArray(progress.weights)?progress.weights.slice(-6):[],
+  nutritionProfile:nutrition.profile||{},
+  trainingProfile,
+  recentWeights:Array.isArray(nutrition.weights)?nutrition.weights.slice(-8):[],
+  workoutProgress:Array.isArray(progress.weights)?progress.weights.slice(-8):[],
   workoutPlans:workouts,
+  recentSessions,
+  foodLogs,
   foodToday:typeof jarvisFoodSummary==="function"?jarvisFoodSummary():"",
-  note:"Use estes dados como contexto real do aplicativo. Se um campo estiver vazio, não invente."
+  note:"Dados reais disponíveis no aplicativo. Diferencie registros confirmados de estimativas. Se um campo estiver vazio, não invente. Você pode consultar esses dados, mas não pode alterá-los sem uma ação local confirmada."
  };
- return JSON.stringify(context).slice(0,6800);
+ let serialized=JSON.stringify(context);
+ if(serialized.length>6800){
+  context.foodLogs=context.foodLogs.slice(-1);
+  context.recentSessions=context.recentSessions.slice(-3);
+  context.workoutPlans=context.workoutPlans.map(plan=>({...plan,exercises:plan.exercises.slice(0,8)}));
+  serialized=JSON.stringify(context);
+ }
+ return serialized.slice(0,6800);
 }
 
 function isSextaLocalAction(message){
