@@ -284,7 +284,6 @@ h2{font-size:27px;margin-bottom:8px}
    </div>  
   </div>  
   <div class="jarvis-header-actions">  
-   <button id="jarvis-voice-toggle" onclick="toggleJarvisVoice()" title="Ativar ou desativar voz">🔊</button>  
    <button class="jarvis-close" onclick="toggleJarvis()">×</button>  
   </div>  
  </div>  
@@ -292,11 +291,11 @@ h2{font-size:27px;margin-bottom:8px}
  <div class="jarvis-suggestions">  
   <button onclick="jarvisQuick('Mostre minhas fichas')">Minhas fichas</button>  
   <button onclick="jarvisQuick('Resuma meu treino')">Resumo</button>  
-  <button onclick="jarvisQuick('O que você consegue fazer?')">Ajuda</button>  
+  <button onclick="jarvisQuick('Quero conversar sobre algo pessoal.')">Quero conversar</button>
  </div>  
  <div class="jarvis-input-area">  
   <div class="jarvis-input-row">  
-   <button id="jarvis-mic" onclick="toggleJarvisListening()" title="Falar com a Sexta-Feira">🎙</button>  
+   <button id="jarvis-mic" onclick="toggleJarvisListening()" title="Ditado por voz opcional">🎙</button>
    <input id="jarvis-input" placeholder="Converse com a Sexta-Feira..." autocomplete="off">  
    <button id="jarvis-send" onclick="sendJarvisMessage()">➤</button>  
   </div>  
@@ -883,7 +882,7 @@ document.getElementById("jarvis-input").addEventListener("keydown",e=>{if(e.key=
 /* ==========================================  
    JARVIS - VOZ E RECONHECIMENTO  
 ========================================== */  
-let jarvisVoiceEnabled=true;  
+let jarvisVoiceEnabled=false;
 let jarvisVoice=null;  
 let jarvisRecognition=null;  
 let jarvisListening=false;  
@@ -919,7 +918,7 @@ function speakJarvis(text){
 /* RESPOSTAS DO JARVIS */  
 function jarvisReply(text){  
  jarvisMessage(text,"bot");  
- speakJarvis(text);  
+  
 }  
 /* ATIVAR OU DESATIVAR VOZ */  
 function toggleJarvisVoice(){  
@@ -1149,329 +1148,7 @@ if(startedAt)timerInterval=setInterval(updateTimer,250);
 })();  
 </script>  
   
-<!-- SAGA | SISTEMA DE APRENDIZAGEM DA SEXTA-FEIRA -->  
-<style>  
-#saga-learning-button {  
-    display: block;  
-    margin: 8px 0;  
-    padding: 9px 14px;  
-    border: 1px solid #555;  
-    border-radius: 8px;  
-    background: #171717;  
-    color: #aaa;  
-    font-size: 11px;  
-    font-weight: bold;  
-    letter-spacing: 1px;  
-    cursor: pointer;  
-    transition: .2s;  
-}  
   
-#saga-learning-button.active {  
-    color: #fff;  
-    border-color: #fff;  
-    background: #292929;  
-    box-shadow: 0 0 12px #ffffff22;  
-}  
-  
-#saga-learning-status {  
-    display: block;  
-    margin: 4px 0 8px;  
-    color: #888;  
-    font-size: 10px;  
-}  
-</style>  
-  
-<script>  
-(function () {  
-    "use strict";  
-  
-    const STORAGE_KEY = "saga_sexta_feira_learning_v1";  
-  
-    let learningMode = false;  
-    let learnedKnowledge = [];  
-  
-    // CARREGAR CONHECIMENTOS SALVOS  
-    try {  
-        learnedKnowledge = JSON.parse(  
-            localStorage.getItem(STORAGE_KEY) || "[]"  
-        );  
-  
-        if (!Array.isArray(learnedKnowledge)) {  
-            learnedKnowledge = [];  
-        }  
-    } catch (error) {  
-        learnedKnowledge = [];  
-    }  
-  
-    function normalize(text) {  
-        return String(text)  
-            .toLowerCase()  
-            .normalize("NFD")  
-            .replace(/[\u0300-\u036f]/g, "")  
-            .replace(/[^\w\s]/g, " ")  
-            .replace(/\s+/g, " ")  
-            .trim();  
-    }  
-  
-    function saveKnowledge() {  
-        try {  
-            localStorage.setItem(  
-                STORAGE_KEY,  
-                JSON.stringify(learnedKnowledge)  
-            );  
-        } catch (error) {  
-            console.error("Não foi possível salvar os aprendizados.", error);  
-        }  
-    }  
-  
-    function teach(question, answer) {  
-        question = String(question).trim();  
-        answer = String(answer).trim();  
-  
-        if (!question || !answer) {  
-            return "Preciso de uma pergunta e uma resposta para aprender.";  
-        }  
-  
-        const normalizedQuestion = normalize(question);  
-  
-        const existing = learnedKnowledge.find(item =>  
-            normalize(item.question) === normalizedQuestion  
-        );  
-  
-        if (existing) {  
-            existing.answer = answer;  
-            existing.question = question;  
-            saveKnowledge();  
-  
-            return "Conhecimento atualizado. Vou considerar essa nova resposta daqui em diante.";  
-        }  
-  
-        learnedKnowledge.push({  
-            question: question,  
-            answer: answer,  
-            createdAt: new Date().toISOString()  
-        });  
-  
-        saveKnowledge();  
-  
-        return "Aprendizado registrado e salvo. Não vou perder esse conhecimento ao fechar o site.";  
-    }  
-  
-    function findKnowledge(message) {  
-        const query = normalize(message);  
-  
-        if (!query) return null;  
-  
-        // Primeiro tenta encontrar a pergunta exata  
-        let result = learnedKnowledge.find(item =>  
-            normalize(item.question) === query  
-        );  
-  
-        if (result) return result;  
-  
-        // Depois procura a pergunta ensinada dentro da mensagem  
-        result = learnedKnowledge  
-            .filter(item => normalize(item.question).length >= 4)  
-            .sort((a, b) =>  
-                normalize(b.question).length - normalize(a.question).length  
-            )  
-            .find(item => query.includes(normalize(item.question)));  
-  
-        return result || null;  
-    }  
-  
-    function parseTeaching(message) {  
-        let text = String(message).trim();  
-  
-        text = text.replace(/^ensinar\s*:\s*/i, "");  
-  
-        // Formato: Quando eu perguntar X, responda Y  
-        const natural = text.match(  
-            /^quando eu perguntar\s+(.+?),?\s*(?:responda|diga)\s+(.+)$/i  
-        );  
-  
-        if (natural) {  
-            return {  
-                question: natural[1],  
-                answer: natural[2]  
-            };  
-        }  
-  
-        // Formato: Pergunta = Resposta  
-        const structured = text.match(  
-            /^(?:pergunta\s*:\s*)?(.+?)\s*(?:=>|=|\|)\s*(?:resposta\s*:\s*)?(.+)$/i  
-        );  
-  
-        if (structured) {  
-            return {  
-                question: structured[1],  
-                answer: structured[2]  
-            };  
-        }  
-  
-        return null;  
-    }  
-  
-    // CRIAR BOTÃO DE APRENDIZAGEM  
-    function createLearningInterface() {  
-        const windowElement = document.getElementById("jarvis-window");  
-        const input = document.getElementById("jarvis-input");  
-  
-        if (!windowElement || !input) {  
-            console.warn("Interface de aprendizagem: janela do JARVIS não encontrada.");  
-            return;  
-        }  
-  
-        if (document.getElementById("saga-learning-button")) return;  
-  
-        const button = document.createElement("button");  
-        button.id = "saga-learning-button";  
-        button.type = "button";  
-        button.textContent = "ENSINAR: OFF";  
-  
-        const status = document.createElement("span");  
-        status.id = "saga-learning-status";  
-        status.textContent = learnedKnowledge.length +  
-            " conhecimentos armazenados";  
-  
-        const inputParent = input.parentElement;  
-  
-        if (inputParent) {  
-            inputParent.parentElement.insertBefore(button, inputParent);  
-            button.insertAdjacentElement("afterend", status);  
-        } else {  
-            windowElement.appendChild(button);  
-            windowElement.appendChild(status);  
-        }  
-  
-        button.addEventListener("click", function () {  
-            learningMode = !learningMode;  
-  
-            button.textContent = learningMode  
-                ? "ENSINAR: ON"  
-                : "ENSINAR: OFF";  
-  
-            button.classList.toggle("active", learningMode);  
-  
-            status.textContent = learningMode  
-                ? "Modo de aprendizagem ativo. Envie uma pergunta e resposta."  
-                : learnedKnowledge.length + " conhecimentos armazenados";  
-        });  
-    }  
-  
-    // INTERCEPTAR AS MENSAGENS DO NÚCLEO ORIGINAL  
-    if (typeof window.jarvisExecute === "function") {  
-  
-        const originalExecute = window.jarvisExecute;  
-  
-        window.jarvisExecute = function (message, ...args) {  
-            const text = String(message).trim();  
-            const normalized = normalize(text);  
-  
-            // Atalhos para ativar e desativar o modo  
-            if (  
-                /^(ativar|ligar|iniciar)\s+(o\s+)?modo\s+(de\s+)?ensinar$/.test(normalized)  
-            ) {  
-                learningMode = true;  
-                updateButton();  
-                return "Modo de aprendizagem ativado. Pode me ensinar.";  
-            }  
-  
-            if (  
-                /^(desativar|desligar|sair)\s+(do\s+)?modo\s+(de\s+)?ensinar$/.test(normalized)  
-            ) {  
-                learningMode = false;  
-                updateButton();  
-                return "Modo de aprendizagem desativado.";  
-            }  
-  
-            // Consultar conhecimentos  
-            if (  
-                normalized === "meus aprendizados" ||  
-                normalized === "listar aprendizados" ||  
-                normalized === "o que voce aprendeu"  
-            ) {  
-                if (!learnedKnowledge.length) {  
-                    return "Ainda não tenho conhecimentos personalizados armazenados.";  
-                }  
-  
-                return "Tenho " + learnedKnowledge.length +  
-                    " conhecimentos armazenados:\n" +  
-                    learnedKnowledge.map((item, index) =>  
-                        (index + 1) + ". " + item.question  
-                    ).join("\n");  
-            }  
-  
-            // Ensinar diretamente, mesmo com o modo desligado  
-            const directTeaching = /^ensinar\s*:/i.test(text);  
-  
-            if (directTeaching) {  
-                const parsed = parseTeaching(text);  
-  
-                if (!parsed) {  
-                    return "Use este formato: ensinar: Pergunta = Resposta";  
-                }  
-  
-                return teach(parsed.question, parsed.answer);  
-            }  
-  
-            // No modo ensinar, as mensagens viram ensinamentos  
-            if (learningMode) {  
-                const parsed = parseTeaching(text);  
-  
-                if (!parsed) {  
-                    return "Para eu aprender, escreva assim:\nPergunta = Resposta\n\nExemplo:\nQual é meu exercício favorito? = Agachamento.";  
-                }  
-  
-                return teach(parsed.question, parsed.answer);  
-            }  
-  
-            // Consultar primeiro o conhecimento personalizado  
-            const learned = findKnowledge(text);  
-  
-            if (learned) {  
-                return learned.answer;  
-            }  
-  
-            // Se não encontrou, usa o cérebro original  
-            return originalExecute.call(this, message, ...args);  
-        };  
-  
-    } else {  
-        console.error(  
-            "Aprendizagem: jarvisExecute não foi encontrado. O núcleo original precisa estar carregado."  
-        );  
-    }  
-  
-    function updateButton() {  
-        const button = document.getElementById("saga-learning-button");  
-        const status = document.getElementById("saga-learning-status");  
-  
-        if (button) {  
-            button.textContent = learningMode  
-                ? "ENSINAR: ON"  
-                : "ENSINAR: OFF";  
-  
-            button.classList.toggle("active", learningMode);  
-        }  
-  
-        if (status) {  
-            status.textContent = learningMode  
-                ? "Modo de aprendizagem ativo."  
-                : learnedKnowledge.length + " conhecimentos armazenados";  
-        }  
-    }  
-  
-    // INICIALIZAÇÃO  
-    createLearningInterface();  
-  
-    console.log(  
-        "SEXTA-FEIRA: sistema de aprendizagem carregado.",  
-        learnedKnowledge.length,  
-        "conhecimentos."  
-    );  
-})();  
-</script>  
   
 <!-- SAGA | RECONHECIMENTO DO NOME SEXTA-FEIRA -->  
 <script>  
@@ -3576,7 +3253,53 @@ if(startedAt)timerInterval=setInterval(updateTimer,250);
 </script>  
 <!-- =========================================================  
  SAGA NUTRIÇÃO — COMPLEMENTO APPEND-ONLY  
- Cole este bloco inteiro antes de </body>.  
+ Cole este bloco inteiro antes de <style id="saga-professional-ux">
+:root{--saga-bg:#090b0c;--saga-border:#293031;--saga-muted:#929b9b;--saga-text:#f3f5f4;--saga-accent:#b7ed72}
+html{background:var(--saga-bg);scroll-behavior:smooth}
+body{background:radial-gradient(ellipse at 50% -18%,#1b2822 0,transparent 48%),var(--saga-bg);color:var(--saga-text);font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;padding:30px 24px 60px}
+.container{width:min(100%,1080px);max-width:1080px;margin:0 auto}
+header{padding:0 0 22px;margin-bottom:34px;border-bottom:1px solid var(--saga-border)}
+.logo{font-size:30px;letter-spacing:7px;font-weight:850}
+.subtitle{font-size:10px;letter-spacing:3px;color:#8c9992}
+.menu-toggle{width:44px;height:44px;background:#151a1b;border:1px solid var(--saga-border);border-radius:12px;color:#dce4df}
+.menu-dropdown{width:230px;top:56px;background:#151a1b;border:1px solid var(--saga-border);border-radius:14px;padding:8px;box-shadow:0 18px 50px #0009}
+.menu-item{padding:13px 14px;border-radius:8px;font-size:11px;letter-spacing:.5px}.menu-item:hover{background:#202827;color:var(--saga-accent)}
+.label{font-size:10px;letter-spacing:2.1px;color:#9aa5a0;margin-bottom:13px}
+.calendar,.timer,.box,.macro-summary,.meal,.exercise{background:linear-gradient(145deg,#151a1b,#101415);border:1px solid var(--saga-border);border-radius:16px;box-shadow:0 10px 28px #0002}
+.calendar{padding:22px}.nav-btn{width:34px;height:34px;border-radius:9px;background:#202727;border:1px solid #333d3e;color:#dce4df}
+.day{padding:8px 0;gap:10px}.day-name{font-size:10px;color:#89938e}.day-number{width:36px;height:36px;background:#222a2a;color:#e1e8e4;font-size:12px}
+.day.trained .day-number{background:var(--saga-accent);color:#101510;font-weight:800}.day.today .day-number{border:1px solid var(--saga-accent);color:var(--saga-accent)}
+.calendar-footer{margin-top:18px;padding-top:15px;border-color:#293334}.calendar-info,.legend{font-size:10px;color:#909a95}.legend-dot{width:8px;height:8px;background:var(--saga-accent)}
+.timer{padding:26px}.timer-label{font-size:10px;letter-spacing:2px;color:#9aa5a0}.timer-display{font-size:clamp(42px,7vw,58px);letter-spacing:1px;color:var(--saga-accent)}
+.timer-btn{border-radius:9px;padding:12px 20px;font-size:10px;letter-spacing:.7px}.timer-start,.open,.add,.modal-confirm{background:var(--saga-accent);color:#101510}
+.timer-pause{background:#293131;color:#f4f6f5}.timer-reset{border-color:#3a4545;color:#b5bfba}
+.grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}.box{min-height:166px;padding:20px;transition:transform .2s,border-color .2s}.box:hover{transform:translateY(-3px);border-color:#52634b}
+.box-name-input{font-size:21px;letter-spacing:-.4px}.count{font-size:11px;color:#99a39e}.open{border-radius:8px;padding:10px 14px;font-size:10px}.last{grid-column:auto}
+.page-heading,h2{font-size:clamp(25px,4vw,32px);letter-spacing:-.8px}.page-description,.sub{font-size:11px;letter-spacing:1.5px;color:#9aa5a0}
+.back{background:#171d1e;border:1px solid var(--saga-border);border-radius:9px;color:#d5ded9}.exercise,.meal{padding:18px}
+.exercise input:not([type=file]),.food-form input,.modal input{background:#0e1314;border:1px solid #303a3b;border-radius:8px;color:#fff}
+.fields label,.food-note{color:#929b9b}.image-placeholder{background:#111718;border-color:#465050;border-radius:10px}.add{border-radius:10px;padding:15px}
+.macro-summary{padding:22px}.calorie-number{font-size:40px;color:var(--saga-accent)}.macro-item{background:#1c2424;border:1px solid #293333;border-radius:10px;padding:14px}.macro-value{font-size:19px}
+.meal-title{font-size:14px}.meal-add{background:#1b2323;border:1px solid #34403f;border-radius:8px;padding:12px}.food-entry{background:#1b2222;border:1px solid #293333;border-radius:9px}
+.modal{background:#151b1c;border:1px solid #364141;border-radius:16px;box-shadow:0 25px 70px #000b}.modal input{padding:14px}
+#sexta-feira-launcher{background:#151d18!important;border-color:var(--saga-accent)!important;color:var(--saga-accent)!important;box-shadow:0 8px 30px #0008,0 0 20px #b7ed7220!important}
+#jarvis-window{width:min(460px,calc(100vw - 32px));height:min(680px,calc(100dvh - 120px));right:24px!important;bottom:100px!important;background:#0e1213!important;border:1px solid #34403e!important;border-radius:20px!important;box-shadow:0 24px 90px #000b!important}
+.jarvis-header{padding:18px 20px;background:#141a1a!important;border-bottom:1px solid #293333!important}.jarvis-orb{width:38px;height:38px;border-color:var(--saga-accent)!important;color:var(--saga-accent)!important;box-shadow:0 0 18px #b7ed7222!important}
+.jarvis-title{font-size:12px;letter-spacing:2.2px;color:#f1f5f2!important}.jarvis-status{font-size:10px;color:#9aa79f!important}.jarvis-close{width:34px;height:34px;border-radius:9px;background:#202727;color:#c4ceca}
+#jarvis-messages{padding:20px;gap:14px}.jarvis-message{max-width:90%;padding:13px 15px;border-radius:14px;font-size:13px;line-height:1.65}
+.jarvis-bot{background:#192120;border:1px solid #2d3937;color:#e7eeea;border-bottom-left-radius:5px}.jarvis-user{background:var(--saga-accent);color:#14200e;border:1px solid #c4f38b;border-bottom-right-radius:5px}
+.jarvis-time{color:#89958f}.jarvis-suggestions{padding:0 18px 13px;gap:8px}.jarvis-suggestions button{background:#18201e;color:#d7e5da;border:1px solid #34413b;border-radius:20px;padding:9px 13px;font-size:10px}
+.jarvis-suggestions button:hover{border-color:var(--saga-accent);color:var(--saga-accent)}.jarvis-input-area{padding:15px 16px 16px;background:#121818!important;border-top:1px solid #2a3534!important}
+.jarvis-input-row{align-items:center;gap:9px}#jarvis-input{min-height:46px;background:#0d1313!important;border:1px solid #34403f!important;border-radius:12px!important;padding:13px 14px!important;font-size:13px!important}
+#jarvis-input:focus{border-color:#9fcf68!important;box-shadow:0 0 0 3px #b7ed7215}#jarvis-send,#jarvis-mic{height:46px;min-width:46px;border-radius:12px!important}
+#jarvis-send{background:var(--saga-accent)!important;color:#15200f!important}#jarvis-mic{background:#1b2422!important;border-color:#34413b!important;color:#c6e6ad!important}
+.jarvis-disclaimer{font-size:9px;color:#829089!important;margin-top:10px}#jarvis-voice-toggle,#saga-learning-button,#saga-learning-status{display:none!important}
+button,input{font-family:inherit}button:focus-visible,input:focus-visible{outline:2px solid var(--saga-accent);outline-offset:2px}button:disabled{opacity:.55;cursor:wait}
+@media(max-width:700px){body{padding:20px 14px 45px}header{margin-bottom:26px;padding-bottom:18px}.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.box{padding:15px;min-height:145px}.last{grid-column:1/-1}.calendar{padding:15px}.day-number{width:32px;height:32px}#jarvis-window{right:10px!important;bottom:88px!important;width:calc(100vw - 20px)!important;height:min(690px,calc(100dvh - 108px))!important;border-radius:18px!important}.jarvis-message{font-size:12px}.timer{padding:21px}}
+@media(max-width:390px){.grid{grid-template-columns:1fr}.last{grid-column:auto}.timer-btn{padding:10px 13px}.day-number{width:29px;height:29px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;scroll-behavior:auto!important;transition-duration:.01ms!important}}
+</style>
+</body>.  
  Não substitui os recursos originais da SAGA.  
 ========================================================= -->  
 <style>  
@@ -6126,5 +5849,51 @@ if(startedAt)timerInterval=setInterval(updateTimer,250);
 
 </script>
 
-</body>  
+<style id="saga-professional-ux">
+:root{--saga-bg:#090b0c;--saga-border:#293031;--saga-muted:#929b9b;--saga-text:#f3f5f4;--saga-accent:#b7ed72}
+html{background:var(--saga-bg);scroll-behavior:smooth}
+body{background:radial-gradient(ellipse at 50% -18%,#1b2822 0,transparent 48%),var(--saga-bg);color:var(--saga-text);font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;padding:30px 24px 60px}
+.container{width:min(100%,1080px);max-width:1080px;margin:0 auto}
+header{padding:0 0 22px;margin-bottom:34px;border-bottom:1px solid var(--saga-border)}
+.logo{font-size:30px;letter-spacing:7px;font-weight:850}
+.subtitle{font-size:10px;letter-spacing:3px;color:#8c9992}
+.menu-toggle{width:44px;height:44px;background:#151a1b;border:1px solid var(--saga-border);border-radius:12px;color:#dce4df}
+.menu-dropdown{width:230px;top:56px;background:#151a1b;border:1px solid var(--saga-border);border-radius:14px;padding:8px;box-shadow:0 18px 50px #0009}
+.menu-item{padding:13px 14px;border-radius:8px;font-size:11px;letter-spacing:.5px}.menu-item:hover{background:#202827;color:var(--saga-accent)}
+.label{font-size:10px;letter-spacing:2.1px;color:#9aa5a0;margin-bottom:13px}
+.calendar,.timer,.box,.macro-summary,.meal,.exercise{background:linear-gradient(145deg,#151a1b,#101415);border:1px solid var(--saga-border);border-radius:16px;box-shadow:0 10px 28px #0002}
+.calendar{padding:22px}.nav-btn{width:34px;height:34px;border-radius:9px;background:#202727;border:1px solid #333d3e;color:#dce4df}
+.day{padding:8px 0;gap:10px}.day-name{font-size:10px;color:#89938e}.day-number{width:36px;height:36px;background:#222a2a;color:#e1e8e4;font-size:12px}
+.day.trained .day-number{background:var(--saga-accent);color:#101510;font-weight:800}.day.today .day-number{border:1px solid var(--saga-accent);color:var(--saga-accent)}
+.calendar-footer{margin-top:18px;padding-top:15px;border-color:#293334}.calendar-info,.legend{font-size:10px;color:#909a95}.legend-dot{width:8px;height:8px;background:var(--saga-accent)}
+.timer{padding:26px}.timer-label{font-size:10px;letter-spacing:2px;color:#9aa5a0}.timer-display{font-size:clamp(42px,7vw,58px);letter-spacing:1px;color:var(--saga-accent)}
+.timer-btn{border-radius:9px;padding:12px 20px;font-size:10px;letter-spacing:.7px}.timer-start,.open,.add,.modal-confirm{background:var(--saga-accent);color:#101510}
+.timer-pause{background:#293131;color:#f4f6f5}.timer-reset{border-color:#3a4545;color:#b5bfba}
+.grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}.box{min-height:166px;padding:20px;transition:transform .2s,border-color .2s}.box:hover{transform:translateY(-3px);border-color:#52634b}
+.box-name-input{font-size:21px;letter-spacing:-.4px}.count{font-size:11px;color:#99a39e}.open{border-radius:8px;padding:10px 14px;font-size:10px}.last{grid-column:auto}
+.page-heading,h2{font-size:clamp(25px,4vw,32px);letter-spacing:-.8px}.page-description,.sub{font-size:11px;letter-spacing:1.5px;color:#9aa5a0}
+.back{background:#171d1e;border:1px solid var(--saga-border);border-radius:9px;color:#d5ded9}.exercise,.meal{padding:18px}
+.exercise input:not([type=file]),.food-form input,.modal input{background:#0e1314;border:1px solid #303a3b;border-radius:8px;color:#fff}
+.fields label,.food-note{color:#929b9b}.image-placeholder{background:#111718;border-color:#465050;border-radius:10px}.add{border-radius:10px;padding:15px}
+.macro-summary{padding:22px}.calorie-number{font-size:40px;color:var(--saga-accent)}.macro-item{background:#1c2424;border:1px solid #293333;border-radius:10px;padding:14px}.macro-value{font-size:19px}
+.meal-title{font-size:14px}.meal-add{background:#1b2323;border:1px solid #34403f;border-radius:8px;padding:12px}.food-entry{background:#1b2222;border:1px solid #293333;border-radius:9px}
+.modal{background:#151b1c;border:1px solid #364141;border-radius:16px;box-shadow:0 25px 70px #000b}.modal input{padding:14px}
+#sexta-feira-launcher{background:#151d18!important;border-color:var(--saga-accent)!important;color:var(--saga-accent)!important;box-shadow:0 8px 30px #0008,0 0 20px #b7ed7220!important}
+#jarvis-window{width:min(460px,calc(100vw - 32px));height:min(680px,calc(100dvh - 120px));right:24px!important;bottom:100px!important;background:#0e1213!important;border:1px solid #34403e!important;border-radius:20px!important;box-shadow:0 24px 90px #000b!important}
+.jarvis-header{padding:18px 20px;background:#141a1a!important;border-bottom:1px solid #293333!important}.jarvis-orb{width:38px;height:38px;border-color:var(--saga-accent)!important;color:var(--saga-accent)!important;box-shadow:0 0 18px #b7ed7222!important}
+.jarvis-title{font-size:12px;letter-spacing:2.2px;color:#f1f5f2!important}.jarvis-status{font-size:10px;color:#9aa79f!important}.jarvis-close{width:34px;height:34px;border-radius:9px;background:#202727;color:#c4ceca}
+#jarvis-messages{padding:20px;gap:14px}.jarvis-message{max-width:90%;padding:13px 15px;border-radius:14px;font-size:13px;line-height:1.65}
+.jarvis-bot{background:#192120;border:1px solid #2d3937;color:#e7eeea;border-bottom-left-radius:5px}.jarvis-user{background:var(--saga-accent);color:#14200e;border:1px solid #c4f38b;border-bottom-right-radius:5px}
+.jarvis-time{color:#89958f}.jarvis-suggestions{padding:0 18px 13px;gap:8px}.jarvis-suggestions button{background:#18201e;color:#d7e5da;border:1px solid #34413b;border-radius:20px;padding:9px 13px;font-size:10px}
+.jarvis-suggestions button:hover{border-color:var(--saga-accent);color:var(--saga-accent)}.jarvis-input-area{padding:15px 16px 16px;background:#121818!important;border-top:1px solid #2a3534!important}
+.jarvis-input-row{align-items:center;gap:9px}#jarvis-input{min-height:46px;background:#0d1313!important;border:1px solid #34403f!important;border-radius:12px!important;padding:13px 14px!important;font-size:13px!important}
+#jarvis-input:focus{border-color:#9fcf68!important;box-shadow:0 0 0 3px #b7ed7215}#jarvis-send,#jarvis-mic{height:46px;min-width:46px;border-radius:12px!important}
+#jarvis-send{background:var(--saga-accent)!important;color:#15200f!important}#jarvis-mic{background:#1b2422!important;border-color:#34413b!important;color:#c6e6ad!important}
+.jarvis-disclaimer{font-size:9px;color:#829089!important;margin-top:10px}#jarvis-voice-toggle,#saga-learning-button,#saga-learning-status{display:none!important}
+button,input{font-family:inherit}button:focus-visible,input:focus-visible{outline:2px solid var(--saga-accent);outline-offset:2px}button:disabled{opacity:.55;cursor:wait}
+@media(max-width:700px){body{padding:20px 14px 45px}header{margin-bottom:26px;padding-bottom:18px}.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.box{padding:15px;min-height:145px}.last{grid-column:1/-1}.calendar{padding:15px}.day-number{width:32px;height:32px}#jarvis-window{right:10px!important;bottom:88px!important;width:calc(100vw - 20px)!important;height:min(690px,calc(100dvh - 108px))!important;border-radius:18px!important}.jarvis-message{font-size:12px}.timer{padding:21px}}
+@media(max-width:390px){.grid{grid-template-columns:1fr}.last{grid-column:auto}.timer-btn{padding:10px 13px}.day-number{width:29px;height:29px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;scroll-behavior:auto!important;transition-duration:.01ms!important}}
+</style>
+</body>
 </html>
